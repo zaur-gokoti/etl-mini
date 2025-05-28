@@ -90,10 +90,14 @@ class ElasticSearchService(InternalRawStorageService):
         """
         Checks if the source entity exists.
         """
-        if self.client.indices.exists(index=index):
-            return True
-        else:
-            return False
+        try:
+            res = self.client.indices.exists(index=index, params={"include_type_name": "false"})
+        except (ConnectionError, ConnectionTimeout, TransportError) as e:
+            raise ElasticSearchError(f"Failed to check index existence: {e}")
+        except Exception as e:
+            logging.error(f"Unexpected error during check_source_exists: {e}")
+            raise
+        return res
 
     def clear_scroll(self):
         """
